@@ -43,19 +43,19 @@ jobs:
       - name: Publish to NPM
         run: npm publish --access public
 
-      - name: Login to DockerHub
-        uses: grafana/shared-workflows/actions/dockerhub-login@081a366728379fd0426b9cfef190e9a21c2d5418 # dockerhub-login/v1.0.3
+      - name: Login to GAR
+        uses: grafana/shared-workflows/actions/login-to-gar@1f541877ceb22c7be7667d8a8df04984aeac9f9d # login-to-gar/v1.0.3
+        with:
+          registry: us-docker.pkg.dev
 
-      - name: Login to DockerHub
-        uses: grafana/shared-workflows/actions/dockerhub-login@c40eb37be87f39f641802f5f1cc746825d4a3e9b
-
-      - name: Build docker image
+      # gar-image-mirror copies the image to docker.io/grafana/har-to-k6
+      - name: Build and push docker image
         env:
+          IMAGE: us-docker.pkg.dev/grafanalabs-global/dockerhub-har-to-k6-prod-mirror/har-to-k6
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           VERSION=${TAG_NAME#v} # Removes 'v' prefix
 
-          docker build . -t grafana/har-to-k6:$VERSION
-          docker tag grafana/har-to-k6:$VERSION grafana/har-to-k6:latest
-          docker push grafana/har-to-k6:$VERSION
-          docker push grafana/har-to-k6:latest
+          docker build . -t "$IMAGE:$VERSION" -t "$IMAGE:latest"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
