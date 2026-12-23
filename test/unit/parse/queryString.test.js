@@ -54,3 +54,74 @@ test.serial('invalid request url', t => {
   )
   t.true(queryItem.calledOnce)
 })
+
+test.serial('plus-encoded space already in request', t => {
+  queryString(
+    [{ name: 'foo', value: 'bar+baz.pdf' }],
+    'http://api.example.com?foo=bar+baz.pdf',
+    makeSpec()
+  )
+  t.true(queryItem.notCalled)
+})
+
+test.serial('encoded literal plus already in request', t => {
+  queryString(
+    [{ name: 'foo', value: 'bar%2Bbaz' }],
+    'http://api.example.com?foo=bar%2Bbaz',
+    makeSpec()
+  )
+  t.true(queryItem.notCalled)
+})
+
+test.serial('decoded literal plus already in request', t => {
+  queryString(
+    [{ name: 'foo', value: 'bar+baz' }],
+    'http://api.example.com?foo=bar%2Bbaz',
+    makeSpec()
+  )
+  t.true(queryItem.notCalled)
+})
+
+test.serial('distinct query values are retained', t => {
+  queryString(
+    [{ name: 'foo', value: 'bar+baz' }],
+    'http://api.example.com?foo=other',
+    makeSpec()
+  )
+  t.true(queryItem.calledOnce)
+})
+
+test.serial('literal plus is distinct from a percent-encoded space', t => {
+  queryString(
+    [{ name: 'foo', value: 'bar+baz' }],
+    'http://api.example.com?foo=bar%20baz',
+    makeSpec()
+  )
+  t.true(queryItem.calledOnce)
+  t.is(queryItem.firstCall.args[0].value, 'bar+baz')
+})
+
+test.serial('space and literal plus values remain distinct', t => {
+  queryString(
+    [
+      { name: 'foo', value: 'bar baz' },
+      { name: 'foo', value: 'bar+baz' },
+    ],
+    'http://api.example.com?foo=bar+baz',
+    makeSpec()
+  )
+  t.true(queryItem.calledOnce)
+  t.is(queryItem.firstCall.args[0].value, 'bar+baz')
+})
+
+test.serial('plus-encoded space after another value of the same name', t => {
+  queryString(
+    [
+      { name: 'foo', value: 'other' },
+      { name: 'foo', value: 'bar+baz.pdf' },
+    ],
+    'http://api.example.com?foo=other&foo=bar+baz.pdf',
+    makeSpec()
+  )
+  t.true(queryItem.notCalled)
+})
